@@ -1,0 +1,261 @@
+import React, { useState } from 'react';
+
+const StoryGeneratorTool = () => {
+  const [settings, setSettings] = useState({
+    genre: '',
+    protagonist: '',
+    setting: '',
+    theme: '',
+    length: 'short'
+  });
+  
+  const [generatedStory, setGeneratedStory] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const genres = [
+    { value: 'adventure', label: '冒険・アドベンチャー', emoji: '⚔️' },
+    { value: 'fantasy', label: 'ファンタジー', emoji: '✨' },
+    { value: 'school', label: '学園もの', emoji: '🎓' },
+    { value: 'friendship', label: '友情', emoji: '👫' },
+    { value: 'mystery', label: 'ミステリー', emoji: '🔍' },
+    { value: 'comedy', label: 'コメディ', emoji: '😄' }
+  ];
+
+  const settings_options = [
+    { value: 'modern_japan', label: '現代の日本', emoji: '🏠' },
+    { value: 'fantasy_world', label: 'ファンタジーの世界', emoji: '🏰' },
+    { value: 'space', label: '宇宙', emoji: '🚀' },
+    { value: 'past_japan', label: '昔の日本', emoji: '🏯' },
+    { value: 'forest', label: '森の中', emoji: '🌲' },
+    { value: 'ocean', label: '海の世界', emoji: '🌊' }
+  ];
+
+  const themes = [
+    { value: 'growth', label: '成長・がんばる', emoji: '🌱' },
+    { value: 'friendship', label: '友達の大切さ', emoji: '💝' },
+    { value: 'courage', label: '勇気', emoji: '💪' },
+    { value: 'kindness', label: '優しさ', emoji: '❤️' },
+    { value: 'dream', label: '夢を追いかける', emoji: '⭐' },
+    { value: 'family', label: '家族の絆', emoji: '👨‍👩‍👧‍👦' }
+  ];
+
+  const generateStory = async () => {
+    if (!settings.genre || !settings.protagonist || !settings.setting || !settings.theme) {
+      alert('全ての項目を選択してください！');
+      return;
+    }
+
+    setIsGenerating(true);
+    
+    // Claude APIを使って物語を生成
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [
+            {
+              role: "user",
+              content: `以下の設定で、中学生が読んで楽しめる${settings.length === 'short' ? '短い' : settings.length === 'medium' ? '中くらいの' : '長い'}物語を書いてください。
+
+ジャンル: ${genres.find(g => g.value === settings.genre)?.label}
+主人公: ${settings.protagonist}
+舞台: ${settings_options.find(s => s.value === settings.setting)?.label}  
+テーマ: ${themes.find(t => t.value === settings.theme)?.label}
+
+物語は読みやすく、温かみがあり、最後は希望に満ちた終わり方にしてください。段落ごとに改行を入れて、読みやすくしてください。`
+            }
+          ]
+        })
+      });
+
+      const data = await response.json();
+      setGeneratedStory(data.content[0].text);
+    } catch (error) {
+      console.error('Error generating story:', error);
+      setGeneratedStory('申し訳ありません。物語の生成中にエラーが発生しました。もう一度お試しください。');
+    }
+
+    setIsGenerating(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-white p-6">
+      <div className="max-w-4xl mx-auto">
+        {/* ヘッダー */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">
+            🐱 物語生成ツール 🐱
+          </h1>
+          <p className="text-lg text-gray-600">設定を選んで、あなただけの物語を作ってみよう！</p>
+          <div className="text-2xl mt-2">🐾 🐾 🐾</div>
+        </div>
+
+        {/* 設定パネル */}
+        <div className="bg-gray-50 rounded-lg p-6 mb-8 border-2 border-gray-200">
+          <h2 className="text-2xl font-semibold mb-6 text-center">
+            🐱 物語の設定 🐱
+          </h2>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* ジャンル */}
+            <div>
+              <label className="block text-lg font-medium mb-3">
+                📚 ジャンル
+              </label>
+              <div className="space-y-2">
+                {genres.map(genre => (
+                  <label key={genre.value} className="flex items-center p-2 hover:bg-gray-100 rounded cursor-pointer">
+                    <input
+                      type="radio"
+                      name="genre"
+                      value={genre.value}
+                      checked={settings.genre === genre.value}
+                      onChange={(e) => setSettings({...settings, genre: e.target.value})}
+                      className="mr-3"
+                    />
+                    <span className="mr-2">{genre.emoji}</span>
+                    {genre.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* 舞台 */}
+            <div>
+              <label className="block text-lg font-medium mb-3">
+                🌍 舞台・場所
+              </label>
+              <div className="space-y-2">
+                {settings_options.map(setting => (
+                  <label key={setting.value} className="flex items-center p-2 hover:bg-gray-100 rounded cursor-pointer">
+                    <input
+                      type="radio"
+                      name="setting"
+                      value={setting.value}
+                      checked={settings.setting === setting.value}
+                      onChange={(e) => setSettings({...settings, setting: e.target.value})}
+                      className="mr-3"
+                    />
+                    <span className="mr-2">{setting.emoji}</span>
+                    {setting.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 主人公 */}
+          <div className="mt-6">
+            <label className="block text-lg font-medium mb-3">
+              👤 主人公の名前
+            </label>
+            <input
+              type="text"
+              value={settings.protagonist}
+              onChange={(e) => setSettings({...settings, protagonist: e.target.value})}
+              placeholder="例: 太郎、花子、ケンタ など"
+              className="w-full p-3 border-2 border-gray-300 rounded-lg text-lg"
+            />
+          </div>
+
+          {/* テーマ */}
+          <div className="mt-6">
+            <label className="block text-lg font-medium mb-3">
+              💭 テーマ・メッセージ
+            </label>
+            <div className="grid md:grid-cols-2 gap-2">
+              {themes.map(theme => (
+                <label key={theme.value} className="flex items-center p-2 hover:bg-gray-100 rounded cursor-pointer">
+                  <input
+                    type="radio"
+                    name="theme"
+                    value={theme.value}
+                    checked={settings.theme === theme.value}
+                    onChange={(e) => setSettings({...settings, theme: e.target.value})}
+                    className="mr-3"
+                  />
+                  <span className="mr-2">{theme.emoji}</span>
+                  {theme.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* 長さ */}
+          <div className="mt-6">
+            <label className="block text-lg font-medium mb-3">
+              📏 物語の長さ
+            </label>
+            <div className="flex space-x-4">
+              {[
+                { value: 'short', label: '短い（3-4段落）', emoji: '🐱' },
+                { value: 'medium', label: '中くらい（5-7段落）', emoji: '🐈' },
+                { value: 'long', label: '長い（8-10段落）', emoji: '🦁' }
+              ].map(length => (
+                <label key={length.value} className="flex items-center p-2 hover:bg-gray-100 rounded cursor-pointer">
+                  <input
+                    type="radio"
+                    name="length"
+                    value={length.value}
+                    checked={settings.length === length.value}
+                    onChange={(e) => setSettings({...settings, length: e.target.value})}
+                    className="mr-2"
+                  />
+                  <span className="mr-2">{length.emoji}</span>
+                  {length.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* 生成ボタン */}
+          <div className="text-center mt-8">
+            <button
+              onClick={generateStory}
+              disabled={isGenerating}
+              className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-8 rounded-lg text-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {isGenerating ? '🐱 物語を作っています... 🐱' : '🐱 物語を作る！ 🐱'}
+            </button>
+          </div>
+        </div>
+
+        {/* 生成された物語 */}
+        {generatedStory && (
+          <div className="bg-yellow-50 rounded-lg p-6 border-2 border-yellow-200">
+            <h2 className="text-2xl font-semibold mb-4 text-center">
+              🐱 あなたの物語 🐱
+            </h2>
+            <div className="text-lg leading-relaxed whitespace-pre-line text-gray-800">
+              {generatedStory}
+            </div>
+            <div className="text-center mt-6">
+              <div className="text-2xl">🐾 完成！ 🐾</div>
+              <button
+                onClick={() => {
+                  setGeneratedStory('');
+                  setSettings({genre: '', protagonist: '', setting: '', theme: '', length: 'short'});
+                }}
+                className="mt-4 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg"
+              >
+                🐱 新しい物語を作る
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* フッター */}
+        <div className="text-center mt-8 text-gray-500">
+          <div className="text-lg">🐱 楽しい物語作りを！ 🐱</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default StoryGeneratorTool;
